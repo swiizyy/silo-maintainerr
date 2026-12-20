@@ -51,37 +51,37 @@
                 {
                   "key": "silo_url",
                   "label": "Silo base URL",
-                  "control": "ADMIN_FORM_CONTROL_TEXT",
+                  "control": 1,
                   "secret": false
                 },
                 {
                   "key": "silo_key",
                   "label": "Silo API key",
-                  "control": "ADMIN_FORM_CONTROL_PASSWORD",
+                  "control": 3,
                   "secret": true
                 },
                 {
                   "key": "radarr_url",
                   "label": "Radarr base URL",
-                  "control": "ADMIN_FORM_CONTROL_TEXT",
+                  "control": 1,
                   "secret": false
                 },
                 {
                   "key": "radarr_key",
                   "label": "Radarr API key",
-                  "control": "ADMIN_FORM_CONTROL_PASSWORD",
+                  "control": 3,
                   "secret": true
                 },
                 {
                   "key": "sonarr_url",
                   "label": "Sonarr base URL",
-                  "control": "ADMIN_FORM_CONTROL_TEXT",
+                  "control": 1,
                   "secret": false
                 },
                 {
                   "key": "sonarr_key",
                   "label": "Sonarr API key",
-                  "control": "ADMIN_FORM_CONTROL_PASSWORD",
+                  "control": 3,
                   "secret": true
                 }
               ]
@@ -96,14 +96,14 @@
                 {
                   "key": "rules",
                   "label": "Advanced rules backup (edit in Maintainerr)",
-                  "control": "ADMIN_FORM_CONTROL_TEXTAREA",
+                  "control": 2,
                   "rows": 7,
                   "description": "Example: [{\"kind\":\"movie\",\"days\":90,\"activity\":\"any\"},{\"kind\":\"series\",\"days\":180,\"activity\":\"never\"}]. Activity: any, never or played. Optional title substring and exclude_ids (strings)."
                 },
                 {
                   "key": "mode",
                   "label": "Scheduled deletion",
-                  "control": "ADMIN_FORM_CONTROL_TEXT",
+                  "control": 1,
                   "description": "Leave blank for preview. Type DELETE to automatically remove up to 5 matching titles and their files per run."
                 }
               ]
