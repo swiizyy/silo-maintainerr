@@ -3,7 +3,7 @@
     {
       "manifest": {
         "plugin_id": "community.maintainerr",
-        "version": "0.3.0",
+        "version": "0.3.1",
         "silo_api_version": "v1",
         "capabilities": [
           {
@@ -124,12 +124,12 @@
       "repo_url": "https://github.com/swiizyy/silo-maintainerr",
       "binaries": {
         "linux/amd64": {
-          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.3.0/plugin-linux-amd64",
-          "checksum": "ea596a8d53b04720160991dbf27788984f30779450afad71ea0f6a01ac611e61"
+          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.3.1/plugin-linux-amd64",
+          "checksum": "9d75200e787dcef633537734882dceca7d4b99a746f614b994bf0924db642be7"
         },
         "linux/arm64": {
-          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.3.0/plugin-linux-arm64",
-          "checksum": "f6ab0b7ada30ad256eed13ee782341f1370bf25e863771386c2afcdbda5a9e9f"
+          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.3.1/plugin-linux-arm64",
+          "checksum": "b66c8e402339d00cd70355d2ee9c7c3dc7ee593572c3c3d327346c610b44aeef"
         }
       }
     }

@@ -6,7 +6,7 @@ An admin-only Silo plugin for reviewing and removing individual movies and whole
 
 `https://raw.githubusercontent.com/swiizyy/silo-maintainerr/main/catalog.json`
 
-1. Add the custom repository URL below in Silo plugin administration and install community.maintainerr. This is an unsigned test release. Alternatively, upload the [release ZIP](https://github.com/swiizyy/silo-maintainerr/releases/tag/v0.3.0) matching the **Silo server** OS and CPU in Silo's plugin administration. For Docker, use the container platform. Enable the plugin.
+1. Add the custom repository URL below in Silo plugin administration and install community.maintainerr. This is an unsigned test release. Alternatively, upload the [release ZIP](https://github.com/swiizyy/silo-maintainerr/releases/tag/v0.3.1) matching the **Silo server** OS and CPU in Silo's plugin administration. For Docker, use the container platform. Enable the plugin.
 2. In Server connections, enter Silo's base URL and an admin account API key with read access to the v2 admin catalog and playback history. Configure Radarr, Sonarr, or both with their base URLs and API keys. Use addresses reachable from Silo, including any reverse proxy prefix but omitting the API path. Prefer HTTPS. The Arr keys allow destructive writes.
 3. Save settings and open Maintainerr in admin navigation. Filter by title, media type or playback. Choose All titles to find unwanted media with playback.
 4. Review the Arr title and path. Typing DELETE and submitting removes the Arr record and requests file deletion for everyone, including every season for a series. Treat this as permanent. No import exclusion is created. Other automation may re-add titles. Refresh or rescan Silo after deletion.

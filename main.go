@@ -40,7 +40,7 @@ type plugin struct {
 
 func main() {
 	p := &plugin{secret: rand.Text()}
-	sdk.ServeManifestWithOptions(manifest, "0.3.0", sdk.CapabilityServers{HttpRoutes: p, ScheduledTask: p}, sdk.WithConfigure(p.configure))
+	sdk.ServeManifestWithOptions(manifest, "0.3.1", sdk.CapabilityServers{HttpRoutes: p, ScheduledTask: p}, sdk.WithConfigure(p.configure))
 }
 func (p *plugin) configure(_ context.Context, entries []*pb.ConfigEntry) error {
 	p.mu.Lock()

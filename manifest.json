@@ -1,6 +1,6 @@
 {
   "plugin_id": "community.maintainerr",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "checksum": "__CHECKSUM__",
   "silo_api_version": "v1",
   "capabilities": [
@@ -106,6 +106,16 @@
           }
         ]
       }
+    }
+  ],
+  "supported_platforms": [
+    {
+      "os": "linux",
+      "arch": "amd64"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64"
     }
   ]
 }

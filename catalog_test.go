@@ -31,7 +31,9 @@ func TestCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	want.Checksum = ""
-	want.SupportedPlatforms = m.SupportedPlatforms
+	if len(want.SupportedPlatforms) == 0 {
+		t.Fatal("installer requires supported_platforms")
+	}
 	if !proto.Equal(want, m) {
 		t.Fatal("catalog differs from plugin manifest")
 	}
