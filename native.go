@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"strings"
 )
 
 // Silo stores these fields separately from the advanced editor's retention entry.
@@ -47,24 +46,15 @@ func (s nativeSettings) rules() ([]rule, error) {
 			}
 		}
 		r := rule{Kind: kind, Activity: activity, Days: days}
-		if value, ok := s[kind+"_exclude"]; ok {
-			text, valid := value.(string)
-			if !valid {
-				return nil, fmt.Errorf("cleanup disabled: invalid %s exclusions", kind)
-			}
-			for _, id := range strings.Fields(strings.ReplaceAll(text, ",", " ")) {
-				if !externalID.MatchString(id) {
-					return nil, fmt.Errorf("cleanup disabled: invalid %s ID %q", kind, id)
-				}
-				r.Exclude = append(r.Exclude, id)
-			}
-		}
 		result = append(result, r)
 	}
 	return result, nil
 }
 
 func (p *plugin) rules() ([]rule, error) {
+	if _, err := p.protections(); err != nil {
+		return nil, err
+	}
 	advanced, err := p.advancedRules()
 	if err != nil {
 		return nil, err

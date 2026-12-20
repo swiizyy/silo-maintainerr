@@ -7,6 +7,7 @@ import (
 	"github.com/Silo-Server/silo-plugin-sdk/pkg/pluginsdk/runtimehost"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -62,6 +63,14 @@ func TestReview(t *testing.T) {
 	delete(p.config, "silo_url")
 	p.discovery = fakeHost{info: runtimehost.HostInfo{InternalBaseURL: server.URL}}
 	ctx := context.Background()
+	choices, err := p.browse(ctx, url.Values{"kind": {"movie"}})
+	if err != nil || len(choices.Items) != 1 || choices.Items[0].Key != "movie:123" || choices.Next != "next" {
+		t.Fatal(choices, err)
+	}
+	choices, err = p.browse(ctx, url.Values{"kind": {"series"}, "cursor": {"next"}})
+	if err != nil || len(choices.Items) != 1 || choices.Items[0].Key != "series:456" {
+		t.Fatal(choices, err)
+	}
 	rows, err := p.scan(ctx)
 	if err != nil || len(rows) != 2 || rows[0].Played || !rows[1].Played {
 		t.Fatal(rows, err)
@@ -109,6 +118,13 @@ func TestReview(t *testing.T) {
 	p.native = nativeSettings{"limit": 1.0, "movie_enabled": true, "series_enabled": true, "series_activity": "played"}
 	if _, err = p.Run(ctx, task); err != nil || deletes.Load() != 5 {
 		t.Fatal(err, deletes.Load())
+	}
+	p.config["protected"] = `{"movie:123":"Film","series:456":"Show"}`
+	if _, err = p.Run(ctx, task); err != nil || deletes.Load() != 5 {
+		t.Fatal("protected scheduled deletion", err)
+	}
+	if _, err = p.run(ctx, q); err == nil || deletes.Load() != 5 {
+		t.Fatal("stale manual deletion")
 	}
 	p.config["rules"] = `[{"kind":"movie","days":0,"activity":"any"}]`
 	if _, err = p.Run(ctx, task); err == nil || deletes.Load() != 5 {

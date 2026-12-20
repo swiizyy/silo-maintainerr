@@ -23,9 +23,38 @@ fieldset{min-width:0;margin:0 0 12px;border:1px solid #384960;border-radius:12px
 #builder #save{background:#78e3cc;color:#102624;font-weight:650}
 #builder button:hover{border-color:#78e3cc;text-decoration:underline}
 footer{border-top:1px solid #344057;padding-top:12px;margin-top:16px}
+
+#choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:12px}
+#choices label{position:relative;cursor:pointer;overflow-wrap:anywhere;font-size:.92rem;padding:6px;border:2px solid transparent;border-radius:12px}
+#choices label:has(:checked){background:#173936;border-color:#78e3cc}
+#choices label:focus-within{outline:2px solid white}
+#choices label div{aspect-ratio:2/3;position:relative;display:grid;place-items:center;background:#253246;border-radius:7px;overflow:hidden;margin-bottom:6px}
+#choices img{position:absolute;width:100%;height:100%;object-fit:cover}
+#choices small{display:block}
+#choices input{position:absolute;top:10px;right:12px;z-index:1;width:22px;height:22px;accent-color:#78e3cc}
+#exclusions button{color:#78e3cc}
+#picker footer{position:sticky;bottom:0;background:#161e29;padding:12px 0;z-index:2}
+#protectSave:enabled{color:#102624;background:#78e3cc}
+button:disabled{opacity:.55}
 </style>
 <h1>Maintainerr</h1>
 {{if .Message}}<p>{{.Message}}</p><a href="cleanup">Reload library</a>{{else}}
+<section id="exclusions" lang="fr">
+<header><h2>Exclusions</h2><button id="manage" aria-expanded="false" aria-controls="picker">Gérer les exclusions · {{len .Protected}}</button></header>
+<p>Les titres protégés sont exclus de toutes les suppressions, y compris manuelles.</p>
+<div id="picker" hidden>
+<div class="grid">
+<label>Rechercher<input id="findTitle" type="search" placeholder="Titre ou année"></label>
+<label>Bibliothèque<select id="pickKind"><option value="">Films et séries</option><option value="movie">Films</option><option value="series">Séries</option></select></label>
+</div>
+<label><input id="onlyProtected" type="checkbox"> Titres protégés uniquement</label>
+<p id="progress" role="status"></p>
+<div id="choices"></div>
+<button id="more" hidden>Afficher plus</button>
+<footer><span id="selection" aria-live="polite"></span><button id="protectSave" disabled>Enregistrer les exclusions</button></footer>
+<p id="pickError" role="alert"></p>
+</div>
+</section>
 {{with .Inventory}}
 <details>
 <summary>Silo · {{len .Libraries}} libraries detected</summary>
@@ -39,9 +68,9 @@ footer{border-top:1px solid #344057;padding-top:12px;margin-top:16px}
 <h2>Silo rules</h2>
 <p>Edit these rules in the extension settings in Silo. Run limit · {{.Limit}} titles.</p>
 {{range .Native}}<fieldset><b>{{if eq .Kind "movie"}}Movies{{else}}Shows{{end}}</b> · {{.Days}} days · {{if eq .Activity "never"}}Never played{{else if eq .Activity "played"}}Previously played{{else}}Any history{{end}}
-{{if .Exclude}}<br><small>Protected IDs {{range .Exclude}} · {{.}}{{end}}</small>{{end}}</fieldset>{{else}}<p>No active Silo rules.</p>{{end}}
+</fieldset>{{else}}<p>No active Silo rules.</p>{{end}}
 <header><h2>Advanced rules</h2><span>{{if .Live}}Automatic deletion on{{else}}Preview mode{{end}}</span></header>
-<p>Preview includes both Silo and advanced rules. Match any rule. Adding a title or episode or playing it on any profile restarts the timer. Protected IDs override every rule for that media type.</p>
+<p>Preview includes both Silo and advanced rules. Match any rule. Adding a title or episode or playing it on any profile restarts the timer. Protected titles are always skipped.</p>
 {{if .Warning}}<p role="alert">{{.Warning}}</p>{{end}}
 {{if .Saved}}<p role="status">Advanced rules saved. The next scheduled run will use these settings.</p>{{end}}
 <form id="builder" method="post">
@@ -66,7 +95,6 @@ footer{border-top:1px solid #344057;padding-top:12px;margin-top:16px}
 </div>
 <div class="grid">
 <label>Title contains<input name="title" placeholder="Any title"></label>
-<label><span class="provider"></span><input name="protect" placeholder="Comma-separated IDs" pattern="[0-9, ]*"></label>
 </div>
 </fieldset>
 </template>
@@ -84,27 +112,118 @@ footer{border-top:1px solid #344057;padding-top:12px;margin-top:16px}
 <strong>{{.Title}}</strong> · {{.Kind}}<br>
 <small>{{if .Played}}Playback recorded{{else}}No recorded playback{{end}} · {{.App}} · {{if eq .Kind "movie"}}TMDB{{else}}TVDB{{end}} {{.External}}</small>
 {{if .Reason}}<br><b>{{.Reason}}</b>{{end}}
-<details><summary>Review removal</summary>
+{{if .Protected}}<br><b>Protégé</b>{{else}}<details><summary>Review removal</summary>
 <form method="post">
 Remove <b>{{.Target.Title}}</b> from {{.App}} and delete {{if eq .Kind "series"}}all seasons and episodes{{else}}its movie files{{end}} for everyone?<br>
 <code>{{.Target.Path}}</code><br>
 <input type="hidden" name="token" value="{{.Token}}">
 <label>Type DELETE <input required pattern="DELETE" name="confirm" autocomplete="off" size="8"></label>
 <button>Remove and delete files</button>
-</form></details></article>
+</form></details>{{end}}</article>
 {{end}}
 <script>
 const get=id=>document.getElementById(id)
 const builder=get('builder'), cards=get('cards')
 const live={{.Live}}, draft={{.Draft}}
+const saved=new Map(Object.entries({{.Protected}}||{}))
+const selected=new Map(saved), titles=new Map()
+let started=false, limit=36, editing=false
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const labelFor=t=>t.Title+(t.Year?' ('+t.Year+')':'')
+const changed=()=>new Map([...new Set([...selected.keys(),...saved.keys()])].filter(k=>saved.has(k)!==selected.has(k)).map(k=>[k,selected.get(k)??null]))
+function tally(){
+ const n=changed().size
+ get('selection').textContent=selected.size+' protégés · '+n+' modification(s)'
+ get('protectSave').disabled=!n
+}
+function draw(){
+ const query=fold(get('findTitle').value.trim()), kind=get('pickKind').value
+ const list=get('choices')
+ list.replaceChildren()
+ let matches=0
+ for(const [key,t] of titles){
+  if(kind&&t.kind!==kind||get('onlyProtected').checked&&!selected.has(key)||!fold(labelFor(t)).includes(query))continue
+  if(++matches>limit)continue
+  const tile=document.createElement('label'), box=document.createElement('input')
+  box.type='checkbox';box.checked=selected.has(key);box.disabled=!t.Key
+  box.onchange=()=>{
+   if(box.checked)selected.set(key,labelFor(t));else selected.delete(key)
+   tally()
+   if(get('onlyProtected').checked)draw()
+  }
+  const cover=document.createElement('div')
+  cover.textContent=t.kind==='movie'?'Film':'Série'
+  if(t.Poster){
+   const img=new Image()
+   img.loading='lazy';img.alt='';img.onerror=()=>img.remove();img.src=t.Poster
+   cover.append(img)
+  }
+  const caption=document.createElement('small')
+  caption.textContent=!t.Key?'Correspondance indisponible':t.missing?'Hors catalogue':t.kind==='movie'?'Film':'Série'
+  tile.append(box,cover,document.createTextNode(labelFor(t)),caption)
+  list.append(tile)
+ }
+ if(!matches)list.textContent='Aucun résultat pour cette sélection.'
+ get('more').hidden=matches<=limit
+ tally()
+}
+async function request(data){
+ const response=await fetch(location.href,{method:'POST',body:new URLSearchParams({revision:builder.elements.revision.value,...data})})
+ const result=await response.json()
+ if(!response.ok)throw Error(result)
+ return result
+}
+async function loadTitles(){
+ let count=0
+ for(const [key,title] of saved)titles.set(key,{Key:key,kind:key.split(':')[0],Title:title||'Ancienne exclusion · '+key,missing:true})
+ draw()
+ try{
+  for(const kind of ['movie','series']){
+   let cursor=''
+   const seen=new Set()
+   do{
+    if(seen.has(cursor))throw Error('Pagination interrompue')
+    seen.add(cursor)
+    get('progress').textContent='Chargement de Silo… '+count+' titres'
+    const page=await request({action:'browse',kind,cursor})
+    for(const t of page.Items||[]){
+     count++
+     titles.set(t.Key||'missing'+count,{...t,kind})
+    }
+    cursor=page.Next
+    draw()
+   }while(cursor)
+  }
+  get('progress').textContent=count+' titres lus dans Silo'
+ }catch(e){get('progress').textContent='Chargement incomplet · '+e.message}
+}
+get('manage').onclick=()=>{
+ const panel=get('picker')
+ panel.hidden=!panel.hidden
+ get('manage').setAttribute('aria-expanded',String(!panel.hidden))
+ if(!started){started=true;loadTitles()}
+}
+for(const id of ['findTitle','pickKind','onlyProtected'])get(id).oninput=()=>{limit=36;draw()}
+get('more').onclick=()=>{limit+=36;draw()}
+get('protectSave').onclick=async()=>{
+ const delta=changed()
+ const removed=[...delta.values()].filter(v=>v===null).length
+ if(removed&&!confirm('Retirer la protection de '+removed+' titre(s) ? Les règles de suppression pourront à nouveau les cibler.'))return
+ if((editing||draft)&&!confirm('La page sera rechargée. Abandonner les modifications non enregistrées des règles avancées ?'))return
+ get('picker').inert=true
+ try{
+  await request({action:'protect',changes:JSON.stringify(Object.fromEntries(delta)),release:removed?'yes':'no'})
+  location.replace(location.pathname+'?saved=exclusions')
+ }catch(e){get('pickError').textContent=e.message;get('picker').inert=false}
+}
 function update(){
  Array.from(cards.children).forEach((el,i)=>{
   el.querySelector('b').textContent='Rule '+(i+1)
-  el.querySelector('.provider').textContent='Protected '+(el.querySelector('select').value==='movie'?'TMDB':'TVDB')+' IDs'
  })
  get('emptyState').hidden=!!cards.children.length
 }
 function dirty(){
+ editing=true
  update()
  get('state').textContent='Unsaved changes · Preview again to update matches'
 }
@@ -115,9 +234,8 @@ function add(r={},after){
  field('play').value=r.activity||'any'
  field('days').value=r.days??90
  field('title').value=r.title||''
- field('protect').value=(r.exclude_ids||[]).join(', ')
  el.querySelector('.copy').onclick=()=>{
-  add({kind:field('media').value,activity:field('play').value,days:field('days').value,title:field('title').value,exclude_ids:[field('protect').value]},el)
+  add({kind:field('media').value,activity:field('play').value,days:field('days').value,title:field('title').value},el)
   dirty()
  }
  el.querySelector('.remove').onclick=()=>{el.remove();dirty()}
@@ -130,6 +248,7 @@ for(const r of existing||[])add(r)
 get('add').onclick=()=>{add().querySelector('select').focus();dirty()}
 builder.oninput=dirty
 builder.onsubmit=e=>{
+ if(changed().size&&!confirm('Abandonner les modifications non enregistrées des exclusions ?'))return false
  for(const input of builder.querySelectorAll('input[data-confirm]'))input.remove()
  function confirmField(name){
   const input=document.createElement('input')
@@ -156,6 +275,6 @@ function filter(){
  get('count').textContent=n+' shown of {{len .Rows}} matched'
 }
 get('matches').onchange=()=>{get('activity').value='';filter()}
-document.addEventListener('input',e=>{if(!builder.contains(e.target))filter()})
+document.addEventListener('input',e=>{if(!builder.contains(e.target)&&!get('exclusions').contains(e.target))filter()})
 filter()
 </script>{{end}}</html>

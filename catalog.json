@@ -3,7 +3,7 @@
     {
       "manifest": {
         "plugin_id": "community.maintainerr",
-        "version": "0.5.0",
+        "version": "0.6.0",
         "silo_api_version": "v1",
         "capabilities": [
           {
@@ -85,7 +85,7 @@
           {
             "key": "native",
             "title": "Règles de nettoyage",
-            "description": "Une seule règle suffit. Les règles avancées restent actives. Prévisualise les résultats via le menu Maintainerr avant d’autoriser les suppressions.",
+            "description": "Gère les exclusions et prévisualise les résultats via le menu Maintainerr. Les protections restent actives même si les règles sont désactivées.",
             "json_schema": "{\"type\": \"object\", \"properties\": {\"movie_enabled\": {\"type\": \"boolean\"}, \"movie_activity\": {\"type\": \"string\"}, \"movie_days\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 36500}, \"movie_exclude\": {\"type\": \"string\"}, \"series_enabled\": {\"type\": \"boolean\"}, \"series_activity\": {\"type\": \"string\"}, \"series_days\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 36500}, \"series_exclude\": {\"type\": \"string\"}, \"limit\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 5}}, \"additionalProperties\": false}",
             "admin_form": {
               "fields": [
@@ -128,16 +128,6 @@
                   "default_value": 90
                 },
                 {
-                  "key": "movie_exclude",
-                  "label": "Identifiants TMDB protégés",
-                  "control": 1,
-                  "placeholder": "123, 456",
-                  "description": "Sépare les identifiants par des virgules. Protection sur toutes les règles de ce type tant que cette règle est active.",
-                  "validation": {
-                    "pattern": "^ *([1-9][0-9]*( *, *[1-9][0-9]*)*)? *$"
-                  }
-                },
-                {
                   "key": "series_enabled",
                   "label": "Activer la règle séries",
                   "control": 5,
@@ -176,16 +166,6 @@
                   "default_value": 180
                 },
                 {
-                  "key": "series_exclude",
-                  "label": "Identifiants TVDB protégés",
-                  "control": 1,
-                  "placeholder": "123, 456",
-                  "description": "Sépare les identifiants par des virgules. Protection sur toutes les règles de ce type tant que cette règle est active.",
-                  "validation": {
-                    "pattern": "^ *([1-9][0-9]*( *, *[1-9][0-9]*)*)? *$"
-                  }
-                },
-                {
                   "key": "limit",
                   "label": "Maximum de titres par exécution",
                   "control": 4,
@@ -205,8 +185,7 @@
                   "field_keys": [
                     "movie_enabled",
                     "movie_activity",
-                    "movie_days",
-                    "movie_exclude"
+                    "movie_days"
                   ],
                   "description": "Le délai commence au dernier ajout ou à la dernière lecture."
                 },
@@ -216,8 +195,7 @@
                   "field_keys": [
                     "series_enabled",
                     "series_activity",
-                    "series_days",
-                    "series_exclude"
+                    "series_days"
                   ],
                   "description": "Toute lecture ou tout nouvel épisode relance le délai pour la série entière."
                 },
@@ -235,7 +213,7 @@
           {
             "key": "retention",
             "title": "Automatic cleanup",
-            "json_schema": "{\"type\": \"object\", \"properties\": {\"rules\": {\"type\": \"string\"}, \"mode\": {\"type\": \"string\"}}, \"additionalProperties\": false}",
+            "json_schema": "{\"type\": \"object\", \"properties\": {\"rules\": {\"type\": \"string\"}, \"mode\": {\"type\": \"string\"}, \"protected\": {\"type\": \"string\"}}, \"additionalProperties\": false}",
             "admin_form": {
               "fields": [
                 {
@@ -262,12 +240,12 @@
       "repo_url": "https://github.com/swiizyy/silo-maintainerr",
       "binaries": {
         "linux/amd64": {
-          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.5.0/plugin-linux-amd64",
-          "checksum": "9b7caf7f25f3a8b685f6bad51336df47f78d2147a288b73b9357afb154b5a384"
+          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.6.0/plugin-linux-amd64",
+          "checksum": "3a4d3c670a844b43d6e82a47bd837ab564fb9edfc495b95ba9a3428f4a501a9e"
         },
         "linux/arm64": {
-          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.5.0/plugin-linux-arm64",
-          "checksum": "f2b50faf645844e9296288ba4ef703bd9418b356f75b5aca3854b84777cd75cf"
+          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.6.0/plugin-linux-arm64",
+          "checksum": "d9de40d58ce99dc1ffec9927bf3e40e02dd8a1aef79b3d8022596f0a85b9a8fd"
         }
       }
     }

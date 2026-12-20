@@ -67,13 +67,18 @@ func (p *plugin) evaluate(rows []row, now time.Time) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if len(rules) == 0 {
-		return "Automatic cleanup is off. Add a rule above to get started.", nil
+	keep, err := p.protections()
+	if err != nil {
+		return "", err
 	}
 	count := 0
 	for i := range rows {
 		r := &rows[i]
 		r.Reason = ""
+		_, r.Protected = keep[r.Kind+":"+r.External]
+		if r.Protected {
+			continue
+		}
 		if r.Unknown || r.Added.IsZero() || r.Target.Path == "" {
 			continue
 		}
@@ -81,16 +86,10 @@ func (p *plugin) evaluate(rows []row, now time.Time) (string, error) {
 		if r.Last.After(since) {
 			since = r.Last
 		}
-	nextTitle:
+
 		for n, f := range rules {
 			if f.Kind != r.Kind {
 				continue
-			}
-			for _, id := range f.Exclude {
-				if id == r.External {
-					r.Reason = ""
-					break nextTitle
-				}
 			}
 			if r.Reason != "" || !strings.Contains(strings.ToLower(r.Title), strings.ToLower(f.Title)) {
 				continue
@@ -110,6 +109,9 @@ func (p *plugin) evaluate(rows []row, now time.Time) (string, error) {
 			count++
 		}
 	}
+	if len(rules) == 0 {
+		return "Automatic cleanup is off. Add a rule above to get started.", nil
+	}
 	mode := "Preview only"
 	if p.config["mode"] == "DELETE" {
 		limit, _ := p.native.limit()
@@ -119,6 +121,13 @@ func (p *plugin) evaluate(rows []row, now time.Time) (string, error) {
 }
 
 func (p *plugin) remove(ctx context.Context, r row) error {
+	keep, err := p.protections()
+	if err != nil {
+		return err
+	}
+	if _, ok := keep[r.Kind+":"+r.External]; ok {
+		return fmt.Errorf("protected title: remove its protection first")
+	}
 	path := fmt.Sprintf("/api/v3/%s/%d", r.Kind, r.Target.ID)
 	var current target
 	if err := p.call(ctx, r.App, "GET", path, &current); err != nil {

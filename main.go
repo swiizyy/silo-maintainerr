@@ -43,7 +43,7 @@ type plugin struct {
 
 func main() {
 	p := &plugin{secret: rand.Text()}
-	sdk.ServeManifestWithOptions(manifest, "0.5.0", sdk.CapabilityServers{HttpRoutes: p, ScheduledTask: p}, sdk.WithConfigure(p.configure))
+	sdk.ServeManifestWithOptions(manifest, "0.6.0", sdk.CapabilityServers{HttpRoutes: p, ScheduledTask: p}, sdk.WithConfigure(p.configure))
 }
 func (p *plugin) configure(_ context.Context, entries []*pb.ConfigEntry) error {
 	p.mu.Lock()
@@ -98,6 +98,8 @@ func (p *plugin) call(ctx context.Context, app, method, path string, out any) er
 }
 
 type item struct {
+	Year        int
+	Poster      string    `json:"poster_url"`
 	Added       time.Time `json:"added_at"`
 	Ended       time.Time `json:"ended_at"`
 	ID          string    `json:"content_id"`
@@ -146,6 +148,7 @@ type target struct {
 	Title, Path        string
 }
 type row struct {
+	Protected                           bool
 	Added, Last                         time.Time
 	Unknown                             bool
 	Reason                              string
@@ -246,6 +249,7 @@ func (p *plugin) scan(ctx context.Context) ([]row, error) {
 }
 
 type view struct {
+	Protected          protections
 	Native             []rule
 	Limit              int
 	Inventory          inventory
@@ -289,6 +293,11 @@ func (p *plugin) run(ctx context.Context, q *pb.HandleHTTPRequest) (view, error)
 func (p *plugin) Handle(ctx context.Context, q *pb.HandleHTTPRequest) (*pb.HandleHTTPResponse, error) {
 	if q.Headers["X-Silo-User-Role"] != "admin" || q.Path != "/cleanup" {
 		return &pb.HandleHTTPResponse{StatusCode: 403}, nil
+	}
+	if q.Method == "POST" {
+		if f, e := url.ParseQuery(string(q.Body)); e == nil && (f.Get("action") == "browse" || f.Get("action") == "protect") {
+			return p.picker(ctx, f), nil
+		}
 	}
 	v, err := p.run(ctx, q)
 	if err != nil {

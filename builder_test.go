@@ -19,7 +19,7 @@ func (w *fakeWriter) SetGlobalConfigEntry(_ context.Context, key string, value m
 func TestBuilder(t *testing.T) {
 	w := &fakeWriter{}
 	p := &plugin{native: nativeSettings{"movie_enabled": true}, secret: "test", store: w, config: map[string]string{"mode": "DELETE"}}
-	f := url.Values{"action": {"preview"}, "media": {"series"}, "play": {"played"}, "days": {"45"}, "title": {"Example"}, "protect": {"123, 456"}, "revision": {p.revision()}}
+	f := url.Values{"action": {"preview"}, "media": {"series"}, "play": {"played"}, "days": {"45"}, "title": {"Example"}, "revision": {p.revision()}}
 	submit := func() (view, error) {
 		return p.run(context.Background(), &pb.HandleHTTPRequest{Method: "POST", Body: []byte(f.Encode())})
 	}
@@ -38,7 +38,7 @@ func TestBuilder(t *testing.T) {
 	}
 	f.Set("days", "45")
 	v, err = submit()
-	if err != nil || !v.Saved || w.saved["mode"] != "DELETE" || w.saved["rules"] != p.config["rules"] || len(v.Rules[0].Exclude) != 2 {
+	if err != nil || !v.Saved || w.saved["mode"] != "DELETE" || w.saved["rules"] != p.config["rules"] || len(v.Rules[0].Exclude) != 0 {
 		t.Fatal(v, err)
 	}
 	if _, err = submit(); err == nil {
