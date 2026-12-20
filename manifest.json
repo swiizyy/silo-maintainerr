@@ -1,0 +1,111 @@
+{
+  "plugin_id": "community.maintainerr",
+  "version": "0.3.0",
+  "checksum": "__CHECKSUM__",
+  "silo_api_version": "v1",
+  "capabilities": [
+    {
+      "type": "http_routes.v1",
+      "id": "cleanup",
+      "display_name": "Maintainerr"
+    },
+    {
+      "type": "scheduled_task.v1",
+      "id": "retention",
+      "display_name": "Maintainerr cleanup",
+      "description": "Evaluate inactivity rules and optionally remove matching titles.",
+      "scheduled_task": {
+        "default_trigger": {
+          "type": "daily",
+          "time_of_day": "03:17"
+        }
+      }
+    }
+  ],
+  "http_routes": [
+    {
+      "id": "library",
+      "method": "GET",
+      "path": "/cleanup",
+      "access": "admin",
+      "navigable": true,
+      "navigation_label": "Maintainerr",
+      "navigation_kind": "admin"
+    },
+    {
+      "id": "remove",
+      "method": "POST",
+      "path": "/cleanup",
+      "access": "admin"
+    }
+  ],
+  "global_config_schema": [
+    {
+      "key": "connections",
+      "title": "Server connections",
+      "json_schema": "{\"type\": \"object\", \"properties\": {\"silo_url\": {\"type\": \"string\"}, \"silo_key\": {\"type\": \"string\"}, \"radarr_url\": {\"type\": \"string\"}, \"radarr_key\": {\"type\": \"string\"}, \"sonarr_url\": {\"type\": \"string\"}, \"sonarr_key\": {\"type\": \"string\"}}, \"additionalProperties\": false}",
+      "admin_form": {
+        "fields": [
+          {
+            "key": "silo_url",
+            "label": "Silo base URL",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "secret": false
+          },
+          {
+            "key": "silo_key",
+            "label": "Silo API key",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true
+          },
+          {
+            "key": "radarr_url",
+            "label": "Radarr base URL",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "secret": false
+          },
+          {
+            "key": "radarr_key",
+            "label": "Radarr API key",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true
+          },
+          {
+            "key": "sonarr_url",
+            "label": "Sonarr base URL",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "secret": false
+          },
+          {
+            "key": "sonarr_key",
+            "label": "Sonarr API key",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "retention",
+      "title": "Automatic cleanup",
+      "json_schema": "{\"type\": \"object\", \"properties\": {\"rules\": {\"type\": \"string\"}, \"mode\": {\"type\": \"string\"}}, \"additionalProperties\": false}",
+      "admin_form": {
+        "fields": [
+          {
+            "key": "rules",
+            "label": "Advanced rules backup (edit in Maintainerr)",
+            "control": "ADMIN_FORM_CONTROL_TEXTAREA",
+            "rows": 7,
+            "description": "Example: [{\"kind\":\"movie\",\"days\":90,\"activity\":\"any\"},{\"kind\":\"series\",\"days\":180,\"activity\":\"never\"}]. Activity: any, never or played. Optional title substring and exclude_ids (strings)."
+          },
+          {
+            "key": "mode",
+            "label": "Scheduled deletion",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "description": "Leave blank for preview. Type DELETE to automatically remove up to 5 matching titles and their files per run."
+          }
+        ]
+      }
+    }
+  ]
+}

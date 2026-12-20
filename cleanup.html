@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maintainerr</title>
+<style>
+body{background:#10141b;color:#ecf0f7;font:16px/1.5 system-ui;margin:5vh auto;padding:0 5%;max-width:900px}
+h1{letter-spacing:-.05em;margin:0}p,small{color:#b4bfd0}a,summary{color:#78e3cc;cursor:pointer}
+input,select,button{background:#202938;border:1px solid #455268;border-radius:8px;color:inherit;padding:.65rem;font:inherit;margin:4px 0;max-width:100%;box-sizing:border-box}
+article{border-top:1px solid #344057;padding:18px 0;overflow-wrap:anywhere}
+button{color:#ffb6ad;cursor:pointer}form{background:#261e24;padding:1rem;margin-top:1rem;border-radius:10px}
+
+section{margin:1rem 0 2rem;padding:clamp(12px,3vw,24px);background:#161e29;border:1px solid #334358;border-radius:16px}
+h2{margin:0;font-size:1.25rem}
+header,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+section>header span,#state,[role=status]{color:#78e3cc;font-size:.9rem}
+#builder{padding:0;background:none}
+fieldset{min-width:0;margin:0 0 12px;border:1px solid #384960;border-radius:12px;padding:14px;background:#101721}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:8px}
+.grid label{color:#b4bfd0;font-size:.88rem}
+.grid input,.grid select{display:block;width:100%;color:white;font-size:1rem}
+#builder button{color:#cff6ec;background:transparent}
+#builder .remove,[role=alert],footer strong{color:#ffb6ad}
+#builder header button{border:0;font-size:.88rem;padding:.3rem}
+#builder #save{background:#78e3cc;color:#102624;font-weight:650}
+#builder button:hover{border-color:#78e3cc;text-decoration:underline}
+footer{border-top:1px solid #344057;padding-top:12px;margin-top:16px}
+</style>
+<h1>Maintainerr</h1>
+{{if .Message}}<p>{{.Message}}</p><a href="cleanup">Reload library</a>{{else}}
+<section>
+<header><h2>Cleanup rules</h2><span>{{if .Live}}Automatic deletion on{{else}}Preview mode{{end}}</span></header>
+<p>Match any rule. Adding a title or episode or playing it on any profile restarts the timer. Protected IDs override every rule for that media type.</p>
+{{if .Warning}}<p role="alert">{{.Warning}}</p>{{end}}
+{{if .Saved}}<p role="status">Rules saved. The next scheduled run will use these settings.</p>{{end}}
+<form id="builder" method="post">
+<input type="hidden" name="revision" value="{{.Revision}}">
+<div id="cards"></div>
+<p id="emptyState">No rules yet. Add a movie or show rule to start.</p>
+<button type="button" id="add">+ Add rule</button>
+<footer>
+{{if .Live}}<strong>Saving changes can permanently delete matching files on the next run.</strong>{{end}}
+<small id="state" aria-live="polite">{{if .Draft}}Unsaved preview · See matches below{{end}}</small>
+<div><button name="action" value="preview">Preview matches</button>
+<button name="action" value="save" id="save">Save rules</button></div>
+</footer>
+</form>
+<template id="card">
+<fieldset>
+<header><b></b><div><button type="button" class="copy">Duplicate</button> <button type="button" class="remove">Remove</button></div></header>
+<div class="grid">
+<label>Media<select name="media"><option value="movie">Movies</option><option value="series">Shows</option></select></label>
+<label>Playback<select name="play"><option value="any">Any history</option><option value="never">Never played</option><option value="played">Previously played</option></select></label>
+<label>Inactive days<input type="number" name="days" required min="1" max="36500" step="1"></label>
+</div>
+<div class="grid">
+<label>Title contains<input name="title" placeholder="Any title"></label>
+<label><span class="provider"></span><input name="protect" placeholder="Comma-separated IDs" pattern="[0-9, ]*"></label>
+</div>
+</fieldset>
+</template>
+<noscript>Enable JavaScript to edit rules.</noscript>
+</section>
+<h2 id="library">{{if .Draft}}Preview matches{{else}}Library{{end}}</h2>
+<p>Only unique matches in Radarr or Sonarr appear here. Playback includes partial sessions across profiles. Missing history can make watched titles appear unplayed.</p>
+<p>{{.Policy}}</p><label><input id="matches" type="checkbox"> Only rule matches</label><br>
+<input id="search" type="search" aria-label="Search titles" placeholder="Find a title">
+<select id="activity" aria-label="Playback"><option value="false">No recorded playback</option><option value="">All titles</option><option value="true">Playback recorded</option></select>
+<select id="kind" aria-label="Type"><option value="">Movies and shows</option><option value="movie">Movies</option><option value="series">Shows</option></select>
+<p id="count">{{len .Rows}} matched titles</p>
+{{range .Rows}}
+<article data-match="{{if .Reason}}yes{{end}}" data-play="{{.Played}}" data-kind="{{.Kind}}">
+<strong>{{.Title}}</strong> · {{.Kind}}<br>
+<small>{{if .Played}}Playback recorded{{else}}No recorded playback{{end}} · {{.App}} · {{if eq .Kind "movie"}}TMDB{{else}}TVDB{{end}} {{.External}}</small>
+{{if .Reason}}<br><b>{{.Reason}}</b>{{end}}
+<details><summary>Review removal</summary>
+<form method="post">
+Remove <b>{{.Target.Title}}</b> from {{.App}} and delete {{if eq .Kind "series"}}all seasons and episodes{{else}}its movie files{{end}} for everyone?<br>
+<code>{{.Target.Path}}</code><br>
+<input type="hidden" name="token" value="{{.Token}}">
+<label>Type DELETE <input required pattern="DELETE" name="confirm" autocomplete="off" size="8"></label>
+<button>Remove and delete files</button>
+</form></details></article>
+{{end}}
+<script>
+const get=id=>document.getElementById(id)
+const builder=get('builder'), cards=get('cards')
+const live={{.Live}}, draft={{.Draft}}
+function update(){
+ Array.from(cards.children).forEach((el,i)=>{
+  el.querySelector('b').textContent='Rule '+(i+1)
+  el.querySelector('.provider').textContent='Protected '+(el.querySelector('select').value==='movie'?'TMDB':'TVDB')+' IDs'
+ })
+ get('emptyState').hidden=!!cards.children.length
+}
+function dirty(){
+ update()
+ get('state').textContent='Unsaved changes · Preview again to update matches'
+}
+function add(r={},after){
+ const el=get('card').content.firstElementChild.cloneNode(true)
+ const field=name=>el.querySelector('[name="'+name+'"]')
+ field('media').value=r.kind||'movie'
+ field('play').value=r.activity||'any'
+ field('days').value=r.days??90
+ field('title').value=r.title||''
+ field('protect').value=(r.exclude_ids||[]).join(', ')
+ el.querySelector('.copy').onclick=()=>{
+  add({kind:field('media').value,activity:field('play').value,days:field('days').value,title:field('title').value,exclude_ids:[field('protect').value]},el)
+  dirty()
+ }
+ el.querySelector('.remove').onclick=()=>{el.remove();dirty()}
+ if(after)after.after(el);else cards.append(el)
+ update()
+ return el
+}
+const existing={{.Rules}}
+for(const r of existing||[])add(r)
+get('add').onclick=()=>{add().querySelector('select').focus();dirty()}
+builder.oninput=dirty
+builder.onsubmit=e=>{
+ for(const input of builder.querySelectorAll('input[data-confirm]'))input.remove()
+ function confirmField(name){
+  const input=document.createElement('input')
+  input.type='hidden';input.name=name;input.value='yes';input.dataset.confirm='yes'
+  builder.append(input)
+ }
+ const saving=e.submitter?.value==='save'
+ if(!cards.children.length){
+  if(saving&&!confirm('Clear all cleanup rules?'))return false
+  confirmField('empty')
+ }
+ if(live&&saving){
+  if(!confirm('Apply these rules to automatic deletion? Matching files may be permanently deleted on the next run.'))return false
+  confirmField('apply')
+ }
+}
+if(draft){get('matches').checked=true;get('activity').value='';get('library').scrollIntoView?.()}
+function filter(){
+ let n=0
+ for(const a of document.querySelectorAll('article')){
+ a.hidden=!((!get('matches').checked||a.dataset.match==='yes')&&a.dataset.play.includes(get('activity').value)&&a.dataset.kind.includes(get('kind').value)&&a.querySelector('strong').textContent.toLowerCase().includes(get('search').value.toLowerCase()))
+ if(!a.hidden)n++
+ }
+ get('count').textContent=n+' shown of {{len .Rows}} matched'
+}
+get('matches').onchange=()=>{get('activity').value='';filter()}
+document.addEventListener('input',e=>{if(!builder.contains(e.target))filter()})
+filter()
+</script>{{end}}</html>
