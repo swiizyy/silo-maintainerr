@@ -1,6 +1,6 @@
 {
   "plugin_id": "community.maintainerr",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "checksum": "__CHECKSUM__",
   "silo_api_version": "v1",
   "capabilities": [
@@ -47,16 +47,11 @@
       "admin_form": {
         "fields": [
           {
-            "key": "silo_url",
-            "label": "Silo base URL",
-            "control": "ADMIN_FORM_CONTROL_TEXT",
-            "secret": false
-          },
-          {
             "key": "silo_key",
             "label": "Silo API key",
             "control": "ADMIN_FORM_CONTROL_PASSWORD",
-            "secret": true
+            "secret": true,
+            "description": "Silo detects the server address automatically. Supply an account key for admin catalog and playback history. Configure Radarr, Sonarr or both below."
           },
           {
             "key": "radarr_url",
@@ -92,17 +87,10 @@
       "admin_form": {
         "fields": [
           {
-            "key": "rules",
-            "label": "Advanced rules backup (edit in Maintainerr)",
-            "control": "ADMIN_FORM_CONTROL_TEXTAREA",
-            "rows": 7,
-            "description": "Example: [{\"kind\":\"movie\",\"days\":90,\"activity\":\"any\"},{\"kind\":\"series\",\"days\":180,\"activity\":\"never\"}]. Activity: any, never or played. Optional title substring and exclude_ids (strings)."
-          },
-          {
             "key": "mode",
             "label": "Scheduled deletion",
             "control": "ADMIN_FORM_CONTROL_TEXT",
-            "description": "Leave blank for preview. Type DELETE to automatically remove up to 5 matching titles and their files per run."
+            "description": "Leave blank for preview. Edit rules in the Maintainerr menu. Type DELETE to automatically remove up to five matching titles and their files per run."
           }
         ]
       }

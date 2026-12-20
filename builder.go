@@ -102,6 +102,7 @@ func (p *plugin) library(ctx context.Context, f url.Values) (view, error) {
 		v.Warning = err.Error()
 	}
 	v.Rules = rules
+	v.Inventory = p.inventory(ctx)
 	rows, err := p.scan(ctx)
 	if err != nil {
 		v.Warning += " Library unavailable. " + err.Error()

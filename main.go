@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"html/template"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"sort"
@@ -30,8 +31,9 @@ var html string
 var page = template.Must(template.New("library").Parse(html))
 
 type plugin struct {
-	mu    sync.RWMutex
-	store writer
+	discovery discovery
+	mu        sync.RWMutex
+	store     writer
 	pb.UnimplementedHttpRoutesServer
 	pb.UnimplementedScheduledTaskServer
 	config map[string]string
@@ -40,7 +42,7 @@ type plugin struct {
 
 func main() {
 	p := &plugin{secret: rand.Text()}
-	sdk.ServeManifestWithOptions(manifest, "0.3.1", sdk.CapabilityServers{HttpRoutes: p, ScheduledTask: p}, sdk.WithConfigure(p.configure))
+	sdk.ServeManifestWithOptions(manifest, "0.4.0", sdk.CapabilityServers{HttpRoutes: p, ScheduledTask: p}, sdk.WithConfigure(p.configure))
 }
 func (p *plugin) configure(_ context.Context, entries []*pb.ConfigEntry) error {
 	p.mu.Lock()
@@ -148,6 +150,16 @@ type row struct {
 }
 
 func (p *plugin) scan(ctx context.Context) ([]row, error) {
+	if p.config["silo_key"] == "" {
+		return nil, fmt.Errorf("add a Silo API key to read playback history")
+	}
+	base, err := p.siloBase(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cfg := maps.Clone(p.config)
+	cfg["silo_url"] = base
+	p = &plugin{config: cfg, secret: p.secret}
 	targets := map[string][]target{}
 	for app, kind := range map[string]string{"radarr": "movie", "sonarr": "series"} {
 		if p.config[app+"_url"] == "" && p.config[app+"_key"] == "" {
@@ -175,7 +187,7 @@ func (p *plugin) scan(ctx context.Context) ([]row, error) {
 	parents := map[string]string{}
 	rows := map[string]row{}
 	duplicate := map[string]bool{}
-	err := p.each(ctx, "catalog/items", func(i item) error {
+	err = p.each(ctx, "catalog/items", func(i item) error {
 		if i.ID == "" {
 			return fmt.Errorf("missing catalog ID")
 		}
@@ -228,6 +240,7 @@ func (p *plugin) scan(ctx context.Context) ([]row, error) {
 }
 
 type view struct {
+	Inventory          inventory
 	Rules              []rule
 	Revision, Warning  string
 	Live, Draft, Saved bool

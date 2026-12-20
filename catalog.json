@@ -3,7 +3,7 @@
     {
       "manifest": {
         "plugin_id": "community.maintainerr",
-        "version": "0.3.1",
+        "version": "0.4.0",
         "silo_api_version": "v1",
         "capabilities": [
           {
@@ -49,16 +49,11 @@
             "admin_form": {
               "fields": [
                 {
-                  "key": "silo_url",
-                  "label": "Silo base URL",
-                  "control": 1,
-                  "secret": false
-                },
-                {
                   "key": "silo_key",
                   "label": "Silo API key",
                   "control": 3,
-                  "secret": true
+                  "secret": true,
+                  "description": "Silo detects the server address automatically. Supply an account key for admin catalog and playback history. Configure Radarr, Sonarr or both below."
                 },
                 {
                   "key": "radarr_url",
@@ -94,17 +89,10 @@
             "admin_form": {
               "fields": [
                 {
-                  "key": "rules",
-                  "label": "Advanced rules backup (edit in Maintainerr)",
-                  "control": 2,
-                  "rows": 7,
-                  "description": "Example: [{\"kind\":\"movie\",\"days\":90,\"activity\":\"any\"},{\"kind\":\"series\",\"days\":180,\"activity\":\"never\"}]. Activity: any, never or played. Optional title substring and exclude_ids (strings)."
-                },
-                {
                   "key": "mode",
                   "label": "Scheduled deletion",
                   "control": 1,
-                  "description": "Leave blank for preview. Type DELETE to automatically remove up to 5 matching titles and their files per run."
+                  "description": "Leave blank for preview. Edit rules in the Maintainerr menu. Type DELETE to automatically remove up to five matching titles and their files per run."
                 }
               ]
             }
@@ -124,12 +112,12 @@
       "repo_url": "https://github.com/swiizyy/silo-maintainerr",
       "binaries": {
         "linux/amd64": {
-          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.3.1/plugin-linux-amd64",
-          "checksum": "9d75200e787dcef633537734882dceca7d4b99a746f614b994bf0924db642be7"
+          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.4.0/plugin-linux-amd64",
+          "checksum": "8c42bc18d48f3aa7e654764ffe24b6eb5d68eaad055532b481c22b8e562b892b"
         },
         "linux/arm64": {
-          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.3.1/plugin-linux-arm64",
-          "checksum": "b66c8e402339d00cd70355d2ee9c7c3dc7ee593572c3c3d327346c610b44aeef"
+          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.4.0/plugin-linux-arm64",
+          "checksum": "b21e554855925c68420eee1fee72b7f8a8239abf75d6e7274d8dda9e15bdae79"
         }
       }
     }

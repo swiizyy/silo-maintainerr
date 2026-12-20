@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	pb "github.com/Silo-Server/silo-plugin-sdk/pkg/pluginproto/silo/plugin/v1"
+	"github.com/Silo-Server/silo-plugin-sdk/pkg/pluginsdk/runtimehost"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -58,6 +59,8 @@ func TestReview(t *testing.T) {
 		p.config[a+"_url"] = server.URL
 		p.config[a+"_key"] = "test"
 	}
+	delete(p.config, "silo_url")
+	p.discovery = fakeHost{info: runtimehost.HostInfo{InternalBaseURL: server.URL}}
 	ctx := context.Background()
 	rows, err := p.scan(ctx)
 	if err != nil || len(rows) != 2 || rows[0].Played || !rows[1].Played {

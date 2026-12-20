@@ -26,6 +26,15 @@ footer{border-top:1px solid #344057;padding-top:12px;margin-top:16px}
 </style>
 <h1>Maintainerr</h1>
 {{if .Message}}<p>{{.Message}}</p><a href="cleanup">Reload library</a>{{else}}
+{{with .Inventory}}
+<details>
+<summary>Silo · {{len .Libraries}} libraries detected</summary>
+{{range .Libraries}}<span> · {{.}}</span>{{end}}
+{{if .Peers}}<p>Detected integrations {{range .Peers}} · {{.}}{{end}}. Silo keeps their API credentials private.</p>{{end}}
+{{if .Recent}}<h3>Recent additions</h3>
+{{range .Recent}}<div>{{.Title}} {{if .Year}}({{.Year}}){{end}} <small>{{.ExternalProvider}} {{.ExternalID}}</small></div>{{end}}{{end}}
+</details>
+{{end}}
 <section>
 <header><h2>Cleanup rules</h2><span>{{if .Live}}Automatic deletion on{{else}}Preview mode{{end}}</span></header>
 <p>Match any rule. Adding a title or episode or playing it on any profile restarts the timer. Protected IDs override every rule for that media type.</p>
