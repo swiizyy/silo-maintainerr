@@ -3,7 +3,7 @@
     {
       "manifest": {
         "plugin_id": "community.maintainerr",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "silo_api_version": "v1",
         "capabilities": [
           {
@@ -83,6 +83,156 @@
             }
           },
           {
+            "key": "native",
+            "title": "Règles de nettoyage",
+            "description": "Une seule règle suffit. Les règles avancées restent actives. Prévisualise les résultats via le menu Maintainerr avant d’autoriser les suppressions.",
+            "json_schema": "{\"type\": \"object\", \"properties\": {\"movie_enabled\": {\"type\": \"boolean\"}, \"movie_activity\": {\"type\": \"string\"}, \"movie_days\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 36500}, \"movie_exclude\": {\"type\": \"string\"}, \"series_enabled\": {\"type\": \"boolean\"}, \"series_activity\": {\"type\": \"string\"}, \"series_days\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 36500}, \"series_exclude\": {\"type\": \"string\"}, \"limit\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 5}}, \"additionalProperties\": false}",
+            "admin_form": {
+              "fields": [
+                {
+                  "key": "movie_enabled",
+                  "label": "Activer la règle films",
+                  "control": 5,
+                  "default_value": false
+                },
+                {
+                  "key": "movie_activity",
+                  "label": "Historique de lecture",
+                  "control": 6,
+                  "options": [
+                    {
+                      "value": "never",
+                      "label": "Jamais lu"
+                    },
+                    {
+                      "value": "played",
+                      "label": "Déjà lu"
+                    },
+                    {
+                      "value": "any",
+                      "label": "Tous les titres"
+                    }
+                  ],
+                  "default_value": "never"
+                },
+                {
+                  "key": "movie_days",
+                  "label": "Jours d’inactivité",
+                  "control": 4,
+                  "validation": {
+                    "has_min": true,
+                    "min": 1,
+                    "has_max": true,
+                    "max": 36500
+                  },
+                  "default_value": 90
+                },
+                {
+                  "key": "movie_exclude",
+                  "label": "Identifiants TMDB protégés",
+                  "control": 1,
+                  "placeholder": "123, 456",
+                  "description": "Sépare les identifiants par des virgules. Protection sur toutes les règles de ce type tant que cette règle est active.",
+                  "validation": {
+                    "pattern": "^ *([1-9][0-9]*( *, *[1-9][0-9]*)*)? *$"
+                  }
+                },
+                {
+                  "key": "series_enabled",
+                  "label": "Activer la règle séries",
+                  "control": 5,
+                  "default_value": false
+                },
+                {
+                  "key": "series_activity",
+                  "label": "Historique de lecture",
+                  "control": 6,
+                  "options": [
+                    {
+                      "value": "never",
+                      "label": "Jamais lu"
+                    },
+                    {
+                      "value": "played",
+                      "label": "Déjà lu"
+                    },
+                    {
+                      "value": "any",
+                      "label": "Tous les titres"
+                    }
+                  ],
+                  "default_value": "never"
+                },
+                {
+                  "key": "series_days",
+                  "label": "Jours d’inactivité",
+                  "control": 4,
+                  "validation": {
+                    "has_min": true,
+                    "min": 1,
+                    "has_max": true,
+                    "max": 36500
+                  },
+                  "default_value": 180
+                },
+                {
+                  "key": "series_exclude",
+                  "label": "Identifiants TVDB protégés",
+                  "control": 1,
+                  "placeholder": "123, 456",
+                  "description": "Sépare les identifiants par des virgules. Protection sur toutes les règles de ce type tant que cette règle est active.",
+                  "validation": {
+                    "pattern": "^ *([1-9][0-9]*( *, *[1-9][0-9]*)*)? *$"
+                  }
+                },
+                {
+                  "key": "limit",
+                  "label": "Maximum de titres par exécution",
+                  "control": 4,
+                  "validation": {
+                    "has_min": true,
+                    "min": 1,
+                    "has_max": true,
+                    "max": 5
+                  },
+                  "default_value": 5
+                }
+              ],
+              "sections": [
+                {
+                  "key": "movie",
+                  "title": "Films",
+                  "field_keys": [
+                    "movie_enabled",
+                    "movie_activity",
+                    "movie_days",
+                    "movie_exclude"
+                  ],
+                  "description": "Le délai commence au dernier ajout ou à la dernière lecture."
+                },
+                {
+                  "key": "series",
+                  "title": "Séries",
+                  "field_keys": [
+                    "series_enabled",
+                    "series_activity",
+                    "series_days",
+                    "series_exclude"
+                  ],
+                  "description": "Toute lecture ou tout nouvel épisode relance le délai pour la série entière."
+                },
+                {
+                  "key": "limits",
+                  "title": "Limite commune",
+                  "field_keys": [
+                    "limit"
+                  ],
+                  "description": "De 1 à 5 titres, règles avancées comprises."
+                }
+              ]
+            }
+          },
+          {
             "key": "retention",
             "title": "Automatic cleanup",
             "json_schema": "{\"type\": \"object\", \"properties\": {\"rules\": {\"type\": \"string\"}, \"mode\": {\"type\": \"string\"}}, \"additionalProperties\": false}",
@@ -92,7 +242,7 @@
                   "key": "mode",
                   "label": "Scheduled deletion",
                   "control": 1,
-                  "description": "Leave blank for preview. Edit rules in the Maintainerr menu. Type DELETE to automatically remove up to five matching titles and their files per run."
+                  "description": "Laisse vide pour simuler. Saisis DELETE pour supprimer définitivement les titres et leurs fichiers, selon la limite commune."
                 }
               ]
             }
@@ -112,12 +262,12 @@
       "repo_url": "https://github.com/swiizyy/silo-maintainerr",
       "binaries": {
         "linux/amd64": {
-          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.4.0/plugin-linux-amd64",
-          "checksum": "8c42bc18d48f3aa7e654764ffe24b6eb5d68eaad055532b481c22b8e562b892b"
+          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.5.0/plugin-linux-amd64",
+          "checksum": "9b7caf7f25f3a8b685f6bad51336df47f78d2147a288b73b9357afb154b5a384"
         },
         "linux/arm64": {
-          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.4.0/plugin-linux-arm64",
-          "checksum": "b21e554855925c68420eee1fee72b7f8a8239abf75d6e7274d8dda9e15bdae79"
+          "url": "https://github.com/swiizyy/silo-maintainerr/releases/download/v0.5.0/plugin-linux-arm64",
+          "checksum": "f2b50faf645844e9296288ba4ef703bd9418b356f75b5aca3854b84777cd75cf"
         }
       }
     }

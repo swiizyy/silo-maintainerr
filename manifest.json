@@ -1,6 +1,6 @@
 {
   "plugin_id": "community.maintainerr",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "checksum": "__CHECKSUM__",
   "silo_api_version": "v1",
   "capabilities": [
@@ -81,6 +81,156 @@
       }
     },
     {
+      "key": "native",
+      "title": "Règles de nettoyage",
+      "description": "Une seule règle suffit. Les règles avancées restent actives. Prévisualise les résultats via le menu Maintainerr avant d’autoriser les suppressions.",
+      "json_schema": "{\"type\": \"object\", \"properties\": {\"movie_enabled\": {\"type\": \"boolean\"}, \"movie_activity\": {\"type\": \"string\"}, \"movie_days\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 36500}, \"movie_exclude\": {\"type\": \"string\"}, \"series_enabled\": {\"type\": \"boolean\"}, \"series_activity\": {\"type\": \"string\"}, \"series_days\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 36500}, \"series_exclude\": {\"type\": \"string\"}, \"limit\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 5}}, \"additionalProperties\": false}",
+      "admin_form": {
+        "fields": [
+          {
+            "key": "movie_enabled",
+            "label": "Activer la règle films",
+            "control": "ADMIN_FORM_CONTROL_SWITCH",
+            "default_value": false
+          },
+          {
+            "key": "movie_activity",
+            "label": "Historique de lecture",
+            "control": "ADMIN_FORM_CONTROL_SELECT",
+            "options": [
+              {
+                "value": "never",
+                "label": "Jamais lu"
+              },
+              {
+                "value": "played",
+                "label": "Déjà lu"
+              },
+              {
+                "value": "any",
+                "label": "Tous les titres"
+              }
+            ],
+            "default_value": "never"
+          },
+          {
+            "key": "movie_days",
+            "label": "Jours d’inactivité",
+            "control": "ADMIN_FORM_CONTROL_NUMBER",
+            "validation": {
+              "has_min": true,
+              "min": 1,
+              "has_max": true,
+              "max": 36500
+            },
+            "default_value": 90
+          },
+          {
+            "key": "movie_exclude",
+            "label": "Identifiants TMDB protégés",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "placeholder": "123, 456",
+            "description": "Sépare les identifiants par des virgules. Protection sur toutes les règles de ce type tant que cette règle est active.",
+            "validation": {
+              "pattern": "^ *([1-9][0-9]*( *, *[1-9][0-9]*)*)? *$"
+            }
+          },
+          {
+            "key": "series_enabled",
+            "label": "Activer la règle séries",
+            "control": "ADMIN_FORM_CONTROL_SWITCH",
+            "default_value": false
+          },
+          {
+            "key": "series_activity",
+            "label": "Historique de lecture",
+            "control": "ADMIN_FORM_CONTROL_SELECT",
+            "options": [
+              {
+                "value": "never",
+                "label": "Jamais lu"
+              },
+              {
+                "value": "played",
+                "label": "Déjà lu"
+              },
+              {
+                "value": "any",
+                "label": "Tous les titres"
+              }
+            ],
+            "default_value": "never"
+          },
+          {
+            "key": "series_days",
+            "label": "Jours d’inactivité",
+            "control": "ADMIN_FORM_CONTROL_NUMBER",
+            "validation": {
+              "has_min": true,
+              "min": 1,
+              "has_max": true,
+              "max": 36500
+            },
+            "default_value": 180
+          },
+          {
+            "key": "series_exclude",
+            "label": "Identifiants TVDB protégés",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "placeholder": "123, 456",
+            "description": "Sépare les identifiants par des virgules. Protection sur toutes les règles de ce type tant que cette règle est active.",
+            "validation": {
+              "pattern": "^ *([1-9][0-9]*( *, *[1-9][0-9]*)*)? *$"
+            }
+          },
+          {
+            "key": "limit",
+            "label": "Maximum de titres par exécution",
+            "control": "ADMIN_FORM_CONTROL_NUMBER",
+            "validation": {
+              "has_min": true,
+              "min": 1,
+              "has_max": true,
+              "max": 5
+            },
+            "default_value": 5
+          }
+        ],
+        "sections": [
+          {
+            "key": "movie",
+            "title": "Films",
+            "field_keys": [
+              "movie_enabled",
+              "movie_activity",
+              "movie_days",
+              "movie_exclude"
+            ],
+            "description": "Le délai commence au dernier ajout ou à la dernière lecture."
+          },
+          {
+            "key": "series",
+            "title": "Séries",
+            "field_keys": [
+              "series_enabled",
+              "series_activity",
+              "series_days",
+              "series_exclude"
+            ],
+            "description": "Toute lecture ou tout nouvel épisode relance le délai pour la série entière."
+          },
+          {
+            "key": "limits",
+            "title": "Limite commune",
+            "field_keys": [
+              "limit"
+            ],
+            "description": "De 1 à 5 titres, règles avancées comprises."
+          }
+        ]
+      }
+    },
+    {
       "key": "retention",
       "title": "Automatic cleanup",
       "json_schema": "{\"type\": \"object\", \"properties\": {\"rules\": {\"type\": \"string\"}, \"mode\": {\"type\": \"string\"}}, \"additionalProperties\": false}",
@@ -90,7 +240,7 @@
             "key": "mode",
             "label": "Scheduled deletion",
             "control": "ADMIN_FORM_CONTROL_TEXT",
-            "description": "Leave blank for preview. Edit rules in the Maintainerr menu. Type DELETE to automatically remove up to five matching titles and their files per run."
+            "description": "Laisse vide pour simuler. Saisis DELETE pour supprimer définitivement les titres et leurs fichiers, selon la limite commune."
           }
         ]
       }

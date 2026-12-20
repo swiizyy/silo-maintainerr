@@ -21,7 +21,7 @@ type writer interface {
 
 func (p *plugin) revision() string {
 	h := hmac.New(sha256.New, []byte(p.secret))
-	json.NewEncoder(h).Encode([]string{"builder", p.config["rules"], p.config["mode"]})
+	json.NewEncoder(h).Encode([]any{"builder", p.config["rules"], p.config["mode"], p.native})
 	return fmt.Sprintf("%x", h.Sum(nil))
 }
 
@@ -66,7 +66,7 @@ func (p *plugin) library(ctx context.Context, f url.Values) (view, error) {
 		if err != nil {
 			return view{}, err
 		}
-		source = &plugin{config: maps.Clone(p.config)}
+		source = &plugin{native: p.native, config: maps.Clone(p.config)}
 		source.config["rules"] = raw
 		if _, err = source.rules(); err != nil {
 			return view{}, err
@@ -97,11 +97,16 @@ func (p *plugin) library(ctx context.Context, f url.Values) (view, error) {
 			return view{}, fmt.Errorf("unknown rule action")
 		}
 	}
-	rules, err := source.rules()
+	rules, err := source.advancedRules()
 	if err != nil {
 		v.Warning = err.Error()
 	}
 	v.Rules = rules
+	v.Limit, _ = p.native.limit()
+	v.Native, err = p.native.rules()
+	if err != nil {
+		v.Warning += " " + err.Error()
+	}
 	v.Inventory = p.inventory(ctx)
 	rows, err := p.scan(ctx)
 	if err != nil {

@@ -35,6 +35,7 @@ func record(events map[string]timeline, id string, at time.Time, play bool) {
 }
 
 type rule struct {
+	native   bool
 	Kind     string   `json:"kind"`
 	Days     int      `json:"days"`
 	Activity string   `json:"activity"`
@@ -42,7 +43,7 @@ type rule struct {
 	Exclude  []string `json:"exclude_ids"`
 }
 
-func (p *plugin) rules() ([]rule, error) {
+func (p *plugin) advancedRules() ([]rule, error) {
 	raw := p.config["rules"]
 	if raw == "" {
 		return nil, nil
@@ -98,7 +99,11 @@ func (p *plugin) evaluate(rows []row, now time.Time) (string, error) {
 				continue
 			}
 			if now.Sub(since) >= time.Duration(f.Days)*24*time.Hour {
-				r.Reason = fmt.Sprintf("Rule %d · %d days inactive · since %s UTC", n+1, f.Days, since.UTC().Format("2006-01-02"))
+				label := fmt.Sprintf("Advanced rule %d", n+1)
+				if f.native {
+					label = "Silo · " + f.Kind
+				}
+				r.Reason = fmt.Sprintf("%s · %d days inactive · since %s UTC", label, f.Days, since.UTC().Format("2006-01-02"))
 			}
 		}
 		if r.Reason != "" {
@@ -107,7 +112,8 @@ func (p *plugin) evaluate(rows []row, now time.Time) (string, error) {
 	}
 	mode := "Preview only"
 	if p.config["mode"] == "DELETE" {
-		mode = "Automatic deletion enabled (up to 5 per run)"
+		limit, _ := p.native.limit()
+		mode = fmt.Sprintf("Automatic deletion enabled (up to %d per run)", limit)
 	}
 	return fmt.Sprintf("%s · %d matches", mode, count), nil
 }
@@ -145,12 +151,13 @@ func (p *plugin) Run(ctx context.Context, q *pb.RunScheduledTaskRequest) (*pb.Ru
 	if err != nil {
 		return nil, err
 	}
+	limit, _ := p.native.limit()
 	var titles []any
 	for _, r := range rows {
 		if r.Reason == "" {
 			continue
 		}
-		if len(titles) == 5 {
+		if len(titles) >= limit {
 			break
 		}
 		if p.config["mode"] == "DELETE" {

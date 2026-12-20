@@ -36,14 +36,18 @@ footer{border-top:1px solid #344057;padding-top:12px;margin-top:16px}
 </details>
 {{end}}
 <section>
-<header><h2>Cleanup rules</h2><span>{{if .Live}}Automatic deletion on{{else}}Preview mode{{end}}</span></header>
-<p>Match any rule. Adding a title or episode or playing it on any profile restarts the timer. Protected IDs override every rule for that media type.</p>
+<h2>Silo rules</h2>
+<p>Edit these rules in the extension settings in Silo. Run limit · {{.Limit}} titles.</p>
+{{range .Native}}<fieldset><b>{{if eq .Kind "movie"}}Movies{{else}}Shows{{end}}</b> · {{.Days}} days · {{if eq .Activity "never"}}Never played{{else if eq .Activity "played"}}Previously played{{else}}Any history{{end}}
+{{if .Exclude}}<br><small>Protected IDs {{range .Exclude}} · {{.}}{{end}}</small>{{end}}</fieldset>{{else}}<p>No active Silo rules.</p>{{end}}
+<header><h2>Advanced rules</h2><span>{{if .Live}}Automatic deletion on{{else}}Preview mode{{end}}</span></header>
+<p>Preview includes both Silo and advanced rules. Match any rule. Adding a title or episode or playing it on any profile restarts the timer. Protected IDs override every rule for that media type.</p>
 {{if .Warning}}<p role="alert">{{.Warning}}</p>{{end}}
-{{if .Saved}}<p role="status">Rules saved. The next scheduled run will use these settings.</p>{{end}}
+{{if .Saved}}<p role="status">Advanced rules saved. The next scheduled run will use these settings.</p>{{end}}
 <form id="builder" method="post">
 <input type="hidden" name="revision" value="{{.Revision}}">
 <div id="cards"></div>
-<p id="emptyState">No rules yet. Add a movie or show rule to start.</p>
+<p id="emptyState">No advanced rules. You can preview Silo rules on their own.</p>
 <button type="button" id="add">+ Add rule</button>
 <footer>
 {{if .Live}}<strong>Saving changes can permanently delete matching files on the next run.</strong>{{end}}
@@ -134,7 +138,7 @@ builder.onsubmit=e=>{
  }
  const saving=e.submitter?.value==='save'
  if(!cards.children.length){
-  if(saving&&!confirm('Clear all cleanup rules?'))return false
+  if(saving&&!confirm('Clear advanced rules? Silo rules will remain active.'))return false
   confirmField('empty')
  }
  if(live&&saving){

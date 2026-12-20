@@ -18,7 +18,7 @@ func (w *fakeWriter) SetGlobalConfigEntry(_ context.Context, key string, value m
 }
 func TestBuilder(t *testing.T) {
 	w := &fakeWriter{}
-	p := &plugin{secret: "test", store: w, config: map[string]string{"mode": "DELETE"}}
+	p := &plugin{native: nativeSettings{"movie_enabled": true}, secret: "test", store: w, config: map[string]string{"mode": "DELETE"}}
 	f := url.Values{"action": {"preview"}, "media": {"series"}, "play": {"played"}, "days": {"45"}, "title": {"Example"}, "protect": {"123, 456"}, "revision": {p.revision()}}
 	submit := func() (view, error) {
 		return p.run(context.Background(), &pb.HandleHTTPRequest{Method: "POST", Body: []byte(f.Encode())})
@@ -45,7 +45,7 @@ func TestBuilder(t *testing.T) {
 		t.Fatal("stale revision accepted")
 	}
 	f = url.Values{"action": {"save"}, "revision": {p.revision()}, "apply": {"yes"}, "empty": {"yes"}}
-	if _, err = submit(); err != nil || p.config["rules"] != "[]" {
+	if _, err = submit(); err != nil || p.config["rules"] != "[]" || p.native["movie_enabled"] != true {
 		t.Fatal(err)
 	}
 }

@@ -105,8 +105,13 @@ func TestReview(t *testing.T) {
 	if _, err = p.Run(ctx, task); err != nil || deletes.Load() != 4 {
 		t.Fatal(err, deletes.Load())
 	}
+	p.config["rules"] = "[]"
+	p.native = nativeSettings{"limit": 1.0, "movie_enabled": true, "series_enabled": true, "series_activity": "played"}
+	if _, err = p.Run(ctx, task); err != nil || deletes.Load() != 5 {
+		t.Fatal(err, deletes.Load())
+	}
 	p.config["rules"] = `[{"kind":"movie","days":0,"activity":"any"}]`
-	if _, err = p.Run(ctx, task); err == nil || deletes.Load() != 4 {
+	if _, err = p.Run(ctx, task); err == nil || deletes.Load() != 5 {
 		t.Fatal("invalid rule allowed")
 	}
 }

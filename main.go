@@ -31,6 +31,7 @@ var html string
 var page = template.Must(template.New("library").Parse(html))
 
 type plugin struct {
+	native    nativeSettings
 	discovery discovery
 	mu        sync.RWMutex
 	store     writer
@@ -42,13 +43,18 @@ type plugin struct {
 
 func main() {
 	p := &plugin{secret: rand.Text()}
-	sdk.ServeManifestWithOptions(manifest, "0.4.0", sdk.CapabilityServers{HttpRoutes: p, ScheduledTask: p}, sdk.WithConfigure(p.configure))
+	sdk.ServeManifestWithOptions(manifest, "0.5.0", sdk.CapabilityServers{HttpRoutes: p, ScheduledTask: p}, sdk.WithConfigure(p.configure))
 }
 func (p *plugin) configure(_ context.Context, entries []*pb.ConfigEntry) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.config = map[string]string{}
+	p.native = nil
 	for _, e := range entries {
+		if e.Key == "native" {
+			p.native = e.Value.AsMap()
+			continue
+		}
 		if e.Key == "connections" || e.Key == "retention" {
 			for k, v := range e.Value.GetFields() {
 				p.config[k] = strings.TrimSpace(v.GetStringValue())
@@ -240,6 +246,8 @@ func (p *plugin) scan(ctx context.Context) ([]row, error) {
 }
 
 type view struct {
+	Native             []rule
+	Limit              int
 	Inventory          inventory
 	Rules              []rule
 	Revision, Warning  string
